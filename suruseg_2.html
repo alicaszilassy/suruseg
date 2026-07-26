@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sűrűség kaland</title>
+  <style>
+    :root {
+      --primary: #4A90E2;
+      --primary-dark: #357ABD;
+      --secondary: #FF9F43;
+      --success: #2ECC71;
+      --danger: #EE5253;
+      --bg: #F0F4F8;
+      --card-bg: #FFFFFF;
+      --text: #2C3E50;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background: var(--card-bg);
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 600px;
+      padding: 30px;
+      text-align: center;
+    }
+
+    h1 {
+      color: var(--primary);
+      margin-bottom: 20px;
+      font-size: 2rem;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.4s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px 15px;
+      margin: 10px 0;
+      border-radius: 12px;
+      border: 2px solid #E2E8F0;
+      font-size: 1rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(74, 144, 226, 0.2);
+    }
+
+    button:hover {
+      background-color: var(--primary-dark);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-weight: bold;
+      margin-top: 5px;
+      min-height: 24px;
+    }
+
+    .formula-box {
+      background-color: #EBF5FF;
+      border-left: 5px solid var(--primary);
+      padding: 12px;
+      margin: 15px 0;
+      border-radius: 8px;
+      font-weight: bold;
+      color: var(--primary-dark);
+    }
+
+    .task-card {
+      background: #F8FAFC;
+      border: 2px dashed #CBD5E1;
+      border-radius: 15px;
+      padding: 20px;
+      margin: 20px 0;
+      text-align: left;
+    }
+
+    .task-data {
+      font-size: 1.2rem;
+      margin: 10px 0;
+      font-weight: bold;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-group input {
+      flex: 2;
+    }
+
+    .input-group select {
+      flex: 1;
+    }
+
+    .progress-bar {
+      height: 10px;
+      background-color: #E2E8F0;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--secondary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .score-board {
+      font-size: 1.5rem;
+      color: var(--success);
+      font-weight: bold;
+      margin: 20px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #E2E8F0;
+      text-align: left;
+    }
+
+    th {
+      background-color: #F1F5F9;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Sűrűség kaland</h1>
+
+  <!-- 1. KEZDŐ KÉPERNYŐ -->
+  <div id="start-screen" class="screen active">
+    <p style="margin-bottom: 15px;">Oldd meg a 2 feladatot a sűrűség kiszámításához!</p>
+    
+    <label for="player-name" style="font-weight: bold; display: block; text-align: left; margin-top: 10px;">Játékos neve:</label>
+    <input type="text" id="player-name" placeholder="Írd ide a neved...">
+    <div id="start-error" class="error-msg"></div>
+
+    <button id="start-btn">Játék indítása 🚀</button>
+
+    <div style="margin-top: 30px; text-align: left;">
+      <h3>🏆 Ranglista (Top 5)</h3>
+      <table id="leaderboard-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Név</th>
+            <th>Pont</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Dinamikusan töltődik -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2. JÁTÉK KÉPERNYŐ -->
+  <div id="game-screen" class="screen">
+    <div class="progress-bar">
+      <div id="progress" class="progress-fill"></div>
+    </div>
+    
+    <div style="display: flex; justify-content: space-between; font-weight: bold; color: #64748B;">
+      <span id="task-counter">1 / 2 feladat</span>
+      <span id="score-counter">Pontszám: 0</span>
+    </div>
+
+    <div class="formula-box">
+      sűrűség = tömeg : térfogat
+    </div>
+
+    <div class="task-card">
+      <h3 id="task-title">Feladat</h3>
+      <div id="task-desc" style="margin-top: 5px;">Számítsd ki a sűrűséget és válaszd ki a megfelelő mértékegységet!</div>
+      
+      <div class="task-data" id="data-m"></div>
+      <div class="task-data" id="data-v"></div>
+
+      <div id="interactive-area" style="margin-top: 15px;">
+        <div class="input-group">
+          <input type="number" id="user-density" step="any" placeholder="Kiszámolt sűrűség...">
+          <select id="user-unit">
+            <option value="">Mértékegység...</option>
+            <option value="g/cm3">g/cm³</option>
+            <option value="kg/m3">kg/m³</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="game-error" class="error-msg"></div>
+    <button id="next-btn">KÉSZ ✔</button>
+  </div>
+
+  <!-- 3. EREDMÉNY KÉPERNYŐ -->
+  <div id="result-screen" class="screen">
+    <h2>Szép munka! 🎉</h2>
+    <p style="margin-top: 10px;">A játék végére értél.</p>
+    
+    <div class="score-board" id="final-score"></div>
+
+    <button id="restart-btn">Új játék 🔄</button>
+  </div>
+</div>
+
+<script>
+  // Állapotváltozók
+  let playerName = "";
+  let currentTaskIndex = 0;
+  let score = 0;
+  let tasks = [];
+
+  // DOM Elemek
+  const screens = {
+    start: document.getElementById('start-screen'),
+    game: document.getElementById('game-screen'),
+    result: document.getElementById('result-screen')
+  };
+
+  // Inicializálás
+  document.addEventListener('DOMContentLoaded', () => {
+    loadLeaderboard();
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('next-btn').addEventListener('click', checkAnswer);
+    document.getElementById('restart-btn').addEventListener('click', resetGame);
+  });
+
+  function showScreen(screenName) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[screenName].classList.add('active');
+  }
+
+  function getRandomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  // Feladatok generálása (2 feladat, csak g/cm3 vagy kg/m3)
+  function generateTasks() {
+    tasks = [];
+
+    for (let i = 0; i < 2; i++) {
+      // Véletlenszerűen eldöntjük a mértékegység rendszert
+      const isSmallUnit = Math.random() < 0.5;
+      const massUnit = isSmallUnit ? 'g' : 'kg';
+      const volumeUnit = isSmallUnit ? 'cm³' : 'm³';
+      const expectedDensityUnit = isSmallUnit ? 'g/cm3' : 'kg/m3';
+
+      // Térfogat generálása (2 - 100 között)
+      const vVal = getRandomInt(2, 50);
+
+      // Sűrűség generálása úgy, hogy egész vagy legfeljebb 1 tizedesjegy legyen
+      // Előállítunk egy sűrűséget tizedekben kifejezve (pl. 15 -> 1.5, 40 -> 4.0)
+      const densityTenths = getRandomInt(5, 200); // 0.5 és 20.0 közötti érték
+      const targetDensity = densityTenths / 10;
+
+      // m = V * sűrűség
+      // Mivel targetDensity tizedes, vVal * densityTenths lehet nem egész, 
+      // ezért a tömeget pontosan egészre igazítjuk.
+      const mVal = Math.round(vVal * targetDensity * 10) / 10;
+      
+      // Pontos sűrűség a kiszámolt tömegből
+      const finalDensity = Math.round((mVal / vVal) * 10) / 10;
+
+      tasks.push({
+        mVal: mVal,
+        mUnit: massUnit,
+        vVal: vVal,
+        vUnit: volumeUnit,
+        correctDensity: finalDensity,
+        correctUnit: expectedDensityUnit
+      });
+    }
+  }
+
+  function startGame() {
+    const input = document.getElementById('player-name');
+    const name = input.value.trim();
+
+    if (!name) {
+      document.getElementById('start-error').innerText = "Kérlek add meg a neved!";
+      return;
+    }
+
+    document.getElementById('start-error').innerText = "";
+    playerName = name;
+    score = 0;
+    currentTaskIndex = 0;
+    generateTasks();
+    showScreen('game');
+    renderTask();
+  }
+
+  function renderTask() {
+    const task = tasks[currentTaskIndex];
+    document.getElementById('task-counter').innerText = `${currentTaskIndex + 1} / 2 feladat`;
+    document.getElementById('score-counter').innerText = `Pontszám: ${score}`;
+    document.getElementById('progress').style.width = `${((currentTaskIndex) / 2) * 100}%`;
+    document.getElementById('game-error').innerText = "";
+
+    // Mezők alaphelyzetbe állítása
+    document.getElementById('user-density').value = "";
+    document.getElementById('user-unit').value = "";
+
+    document.getElementById('data-m').innerText = `m = ${task.mVal} ${task.mUnit}`;
+    document.getElementById('data-v').innerText = `V = ${task.vVal} ${task.vUnit}`;
+  }
+
+  function checkAnswer() {
+    const task = tasks[currentTaskIndex];
+    const errorDiv = document.getElementById('game-error');
+    
+    const valInput = document.getElementById('user-density').value;
+    const unitInput = document.getElementById('user-unit').value;
+
+    if (valInput === "") {
+      errorDiv.innerText = "Kérlek írj be egy számot!";
+      return;
+    }
+
+    if (!unitInput) {
+      errorDiv.innerText = "Kérlek válaszd ki a mértékegységet!";
+      return;
+    }
+
+    const userVal = parseFloat(valInput);
+
+    // Ellenőrzés: a számérték megegyezik-e ÉS a kiválasztott mértékegység helyes-e
+    if (Math.abs(userVal - task.correctDensity) < 0.01 && unitInput === task.correctUnit) {
+      score++;
+    }
+
+    currentTaskIndex++;
+    if (currentTaskIndex < 2) {
+      renderTask();
+    } else {
+      finishGame();
+    }
+  }
+
+  function finishGame() {
+    saveScore(playerName, score);
+    document.getElementById('final-score').innerText = `${playerName}, az elért pontszámod: ${score} / 2 pont`;
+    showScreen('result');
+  }
+
+  function resetGame() {
+    loadLeaderboard();
+    showScreen('start');
+  }
+
+  // LocalStorage Ranglista Kezelés
+  function saveScore(name, score) {
+    let leaderboard = JSON.parse(localStorage.getItem('density_leaderboard') || '[]');
+    leaderboard.push({ name, score, date: new Date().toLocaleDateString() });
+    leaderboard.sort((a, b) => b.score - a.score);
+    leaderboard = leaderboard.slice(0, 5); // Top 5
+    localStorage.setItem('density_leaderboard', JSON.stringify(leaderboard));
+  }
+
+  function loadLeaderboard() {
+    const leaderboard = JSON.parse(localStorage.getItem('density_leaderboard') || '[]');
+    const tbody = document.querySelector('#leaderboard-table tbody');
+    tbody.innerHTML = "";
+
+    if (leaderboard.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Még nincs mentett eredmény.</td></tr>';
+      return;
+    }
+
+    leaderboard.forEach((entry, index) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${index + 1}.</td>
+        <td>${escapeHtml(entry.name)}</td>
+        <td><strong>${entry.score}</strong> pt</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+</script>
+</body>
+</html>
